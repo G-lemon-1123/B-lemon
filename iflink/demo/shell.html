@@ -23,34 +23,83 @@
          - 支持减少动态；手机竖屏与平板横屏都不横向溢出
          - 只用系统字体，不加载远程字体
          ================================================================== */
+      /* ------------------------------------------------------------------
+         全站唯一一套 tokens（《本周开发收口计划》§9.3）。
+         旧变量名保留为别名，老 CSS 一行不用改；新写的组件只用 --color-* /
+         --text-* / --space-* / --radius-* / --shadow-*。
+         ------------------------------------------------------------------ */
       :root {
-        --bg: #f6f4ef;
-        --surface: #ffffff;
-        --surface-soft: #fbf9f5;
-        --ink: #2f3336;
-        --ink-soft: #5b6167;
-        --ink-faint: #7b8188;
-        --line: #e2ddd4;
-        --line-strong: #cec7bb;
+        --color-bg: #f7f4ee;
+        --color-surface: #ffffff;
+        --color-surface-soft: #fbf9f5;
+        --color-ink: #243437;
+        --color-muted: #5e6b6e;
+        --color-primary: #2f5d57;
+        --color-primary-strong: #244a45;
+        --color-primary-soft: #e8f0ed;
+        --color-on-primary: #ffffff;
+        --color-accent: #d98e73;
+        --color-success: #6e9b7c;
+        /* 成功色当「文字」用时不够 4.5:1，另给一个可读版本（UI-AUDIT 有实测） */
+        --color-success-ink: #4a7a5c;
+        --color-parent: #5b6b8c;
+        --color-focus: #1f6fe0;
+        --color-border: #ded8ce;
+        --color-line-strong: #cec7bb;
+        /* 输入框边框要满足「非文本对比 ≥3:1」，比装饰线更深 */
+        --color-line-input: #8c8779;
 
-        --primary: #4a7c6f;
-        --primary-strong: #3b6559;
-        --primary-soft: #e8f0ed;
+        --text-body: clamp(17px, 1.1vw + 13px, 19px);
+        --text-child: clamp(20px, 1.6vw + 14px, 26px);
+        --text-title: clamp(28px, 2.2vw + 18px, 36px);
+
+        --radius-sm: 12px;
+        --radius-md: 18px;
+        --radius-lg: 24px;
+
+        --space-1: 4px;
+        --space-2: 8px;
+        --space-3: 12px;
+        --space-4: 16px;
+        --space-5: 24px;
+        --space-6: 32px;
+        --space-7: 48px;
+
+        --shadow-1: 0 1px 2px rgba(36, 52, 55, 0.06), 0 6px 18px rgba(36, 52, 55, 0.06);
+        --shadow-2: 0 2px 6px rgba(36, 52, 55, 0.08), 0 12px 32px rgba(36, 52, 55, 0.1);
+
+        /* 别名：兼容旧类名里的写法 */
+        --bg: var(--color-bg);
+        --surface: var(--color-surface);
+        --surface-soft: var(--color-surface-soft);
+        --ink: var(--color-ink);
+        --ink-soft: var(--color-muted);
+        --ink-faint: #666c73;
+        --line: var(--color-border);
+        --line-strong: var(--color-line-strong);
+        --primary: var(--color-primary);
+        --primary-strong: var(--color-primary-strong);
+        --primary-soft: var(--color-primary-soft);
 
         --warn-soft: #fdf6e7;
         --warn-line: #e8d9b0;
         --warn-ink: #7a6220;
 
         --error-soft: #fbf1ef;
+        --error-soft-hover: #f6e4e0;
         --error-line: #e6cfc9;
         --error-ink: #7d4b41;
 
-        --radius: 14px;
-        --radius-lg: 20px;
-        --gap: 16px;
-        --tap: 56px;
+        --duration-fast: 120ms;
+        --duration-base: 180ms;
+        --duration-slow: 240ms;
+        /* 唯一的「环境型」动画：加载转圈。它不是状态过渡，走慢一档，减少动态时整体关掉 */
+        --duration-ambient: 1600ms;
 
-        --shadow: 0 1px 2px rgba(47, 51, 54, 0.06), 0 6px 18px rgba(47, 51, 54, 0.06);
+        --radius: var(--radius-sm);
+        --gap: var(--space-4);
+        --tap: 56px;
+        --shadow: var(--shadow-1);
       }
 
       *,
@@ -112,11 +161,15 @@
         outline: none;
       }
 
-      /* 键盘焦点可见（PRD §11 键盘可用） */
+      /* 键盘焦点可见（PRD §11 键盘可用）
+         为什么不用主色做焦点环：深青按钮上再画深青环，实测对比只有 1.0:1，
+         等于没有焦点。改用 --color-focus（蓝），再用一圈页面色 halo 把它和控件
+         隔开 —— 这样落在浅底和主色按钮上都看得见（UI-AUDIT.md 有实测数字）。 */
       :focus-visible {
-        outline: 3px solid var(--primary);
-        outline-offset: 3px;
+        outline: 3px solid var(--color-focus);
+        outline-offset: 2px;
         border-radius: 6px;
+        box-shadow: 0 0 0 2px var(--color-surface);
       }
 
       /* ============================== 顶部栏 ============================ */
@@ -149,10 +202,11 @@
       }
 
       .topbar__btn {
-        min-height: 44px;
+        /* 计划 §9.4：顶部栏 48px 起；原来 44px 低于门槛，家长/孩子在平板上不好点 */
+        min-height: 48px;
         padding: 8px 14px;
         font: inherit;
-        font-size: 15px;
+        font-size: 16px;
         color: var(--ink);
         background: var(--surface-soft);
         border: 1px solid var(--line-strong);
@@ -189,8 +243,10 @@
         border-radius: var(--radius);
         cursor: pointer;
         text-align: center;
+        /* 链接也能当按钮用（例如「切回 ?cards=mock」是个真地址跳转） */
+        text-decoration: none;
         /* 触控目标足够大；按下有明确但不夸张的反馈 */
-        transition: background-color 0.15s ease, border-color 0.15s ease, transform 0.1s ease;
+        transition: background-color 180ms ease, border-color 180ms ease, transform 120ms ease;
       }
 
       .btn:active {
@@ -198,7 +254,7 @@
       }
 
       .btn--primary {
-        color: #fff;
+        color: var(--color-on-primary);
         background: var(--primary);
         border-color: var(--primary-strong);
       }
@@ -218,7 +274,7 @@
 
       .btn--quiet {
         min-height: 48px;
-        font-size: 15px;
+        font-size: 16px;
         font-weight: 500;
         color: var(--ink-soft);
         background: transparent;
@@ -269,7 +325,7 @@
       .page__todo {
         margin: 0;
         padding: 12px 14px;
-        font-size: 15px;
+        font-size: 16px;
         color: var(--warn-ink);
         background: var(--warn-soft);
         border: 1px solid var(--warn-line);
@@ -278,7 +334,7 @@
 
       .page__note {
         margin: 0;
-        font-size: 14px;
+        font-size: 16px;
         color: var(--ink-faint);
       }
 
@@ -327,7 +383,7 @@
         border-radius: var(--radius-lg);
         box-shadow: var(--shadow);
         cursor: pointer;
-        transition: border-color 0.15s ease, background-color 0.15s ease;
+        transition: border-color 180ms ease, background-color 180ms ease;
       }
 
       .tile:hover {
@@ -341,7 +397,7 @@
       }
 
       .tile__hint {
-        font-size: 15px;
+        font-size: 16px;
         color: var(--ink-soft);
       }
 
@@ -369,7 +425,7 @@
       .state--loading .state__art {
         border-top-color: var(--primary);
         /* 唯一的动效：缓慢旋转，不闪烁；减少动态时会被关掉 */
-        animation: state-spin 1.6s linear infinite;
+        animation: state-spin var(--duration-ambient) linear infinite;
       }
 
       @keyframes state-spin {
@@ -417,7 +473,7 @@
         width: 100%;
         max-width: 46ch;
         text-align: left;
-        font-size: 14px;
+        font-size: 16px;
         color: var(--ink-faint);
       }
 
@@ -425,7 +481,7 @@
         margin: 8px 0 0;
         padding: 10px;
         overflow-x: auto;
-        font-size: 13px;
+        font-size: 16px;
         background: var(--surface-soft);
         border: 1px solid var(--line);
         border-radius: 10px;
@@ -519,7 +575,7 @@
 
       .notice__hint {
         margin: 0;
-        font-size: 15px;
+        font-size: 16px;
         color: var(--ink-soft);
       }
 
@@ -589,7 +645,7 @@
 
       .longpress__hint {
         margin: 0;
-        font-size: 13px;
+        font-size: 16px;
         color: var(--ink-faint);
       }
 
@@ -620,7 +676,7 @@
       .settings__group-hint,
       .settings__group-note {
         margin: 0;
-        font-size: 14px;
+        font-size: 16px;
         line-height: 1.6;
         color: var(--ink-soft);
       }
@@ -663,7 +719,7 @@
       }
 
       .settings__row-hint {
-        font-size: 14px;
+        font-size: 16px;
         line-height: 1.55;
         color: var(--ink-soft);
       }
@@ -672,10 +728,11 @@
       .toggle {
         flex: none;
         min-width: 72px;
-        min-height: 44px;
+        /* 表单类控件按 48px 起（家长在手机上单手点） */
+        min-height: 48px;
         padding: 8px 18px;
         font: inherit;
-        font-size: 15px;
+        font-size: 16px;
         font-weight: 700;
         color: var(--ink-soft);
         background: var(--surface-soft);
@@ -685,7 +742,7 @@
       }
 
       .toggle--on {
-        color: #fff;
+        color: var(--color-on-primary);
         background: var(--primary);
         border-color: var(--primary-strong);
       }
@@ -702,7 +759,7 @@
         min-height: 48px;
         padding: 10px 16px;
         font: inherit;
-        font-size: 15px;
+        font-size: 16px;
         font-weight: 600;
         color: var(--ink-soft);
         background: var(--surface-soft);
@@ -716,7 +773,7 @@
       }
 
       .segmented__btn--active {
-        color: #fff;
+        color: var(--color-on-primary);
         background: var(--primary);
         border-color: var(--primary-strong);
       }
@@ -729,7 +786,7 @@
       }
 
       .btn--danger:hover {
-        background: #f6e4e0;
+        background: var(--error-soft-hover);
       }
 
       /* 二次确认 */
@@ -745,7 +802,7 @@
 
       .confirm__text {
         margin: 0;
-        font-size: 15px;
+        font-size: 16px;
         line-height: 1.6;
         color: var(--error-ink);
       }
@@ -783,14 +840,14 @@
         display: flex;
         flex-direction: column;
         gap: 6px;
-        font-size: 14px;
+        font-size: 16px;
         line-height: 1.65;
         color: var(--ink-soft);
       }
 
       .privacy__body {
         margin: 0;
-        font-size: 14px;
+        font-size: 16px;
         line-height: 1.65;
         color: var(--ink-soft);
       }
@@ -824,7 +881,7 @@
         padding: 4px 12px;
         font-size: 14px;
         font-weight: 700;
-        color: #fff;
+        color: var(--color-on-primary);
         background: var(--primary);
         border-radius: 999px;
       }
@@ -851,7 +908,7 @@
 
       .parentbar__hint {
         margin: 0;
-        font-size: 14px;
+        font-size: 16px;
         color: var(--ink-soft);
       }
 
@@ -861,7 +918,7 @@
         min-height: var(--tap);
         font-size: 17px;
         font-weight: 700;
-        color: #fff;
+        color: var(--color-on-primary);
         background: var(--primary);
         border-color: var(--primary-strong);
       }
@@ -989,7 +1046,7 @@
 
       .scenario-result__body {
         margin: 0;
-        font-size: 15px;
+        font-size: 16px;
         color: var(--ink-soft);
       }
 
@@ -1064,7 +1121,7 @@
         border-radius: 50%;
         background: rgba(74, 124, 111, 0.12);
         transform: translate(-50%, -50%);
-        transition: background-color 0.12s ease, transform 0.12s ease;
+        transition: background-color 120ms ease, transform 120ms ease;
       }
 
       /* 抓取中：圆环缩小填充，给出明确反馈 */
@@ -1154,9 +1211,9 @@
         *,
         *::before,
         *::after {
-          animation-duration: 0.001ms !important;
+          animation-duration: 1ms !important;
           animation-iteration-count: 1 !important;
-          transition-duration: 0.001ms !important;
+          transition-duration: 1ms !important;
           scroll-behavior: auto !important;
         }
       }
@@ -1168,6 +1225,308 @@
           border-width: 2px;
           border-color: var(--ink);
         }
+      }
+      /* ==================================================================
+         收口新增：首页分组、小结、表单、练习记录、专家留言、减少动态
+         只加新类，不改上面已有组件的类名与结构（避免破坏测试依赖的 class）。
+         ================================================================== */
+
+      .tiles__group {
+        margin-block: var(--space-5);
+      }
+
+      .tiles__title {
+        margin: 0 0 var(--space-2);
+        font-size: 16px;
+        font-weight: 600;
+        letter-spacing: 0.08em;
+        color: var(--color-muted);
+      }
+
+      .tiles__hint {
+        margin: 0 0 var(--space-3);
+        font-size: 16px;
+        color: var(--color-muted);
+      }
+
+      @media (min-width: 720px) {
+        .tiles__group .tiles {
+          grid-template-columns: 1fr 1fr;
+        }
+      }
+
+      /* ---------------- 小结 ---------------- */
+
+      .summary {
+        padding: var(--space-5);
+        background: var(--color-surface);
+        border: 1px solid var(--color-border);
+        border-radius: var(--radius-md);
+        box-shadow: var(--shadow-1);
+      }
+
+      .summary__lead {
+        margin: 0 0 var(--space-2);
+        font-size: var(--text-child);
+        color: var(--color-ink);
+      }
+
+      .summary__meta {
+        margin: 0 0 var(--space-3);
+        color: var(--color-muted);
+      }
+
+      .summary__note {
+        margin: 0;
+        font-size: 16px;
+        color: var(--color-muted);
+      }
+
+      /* ---------------- 演示横幅 ---------------- */
+
+      .banner {
+        margin: 0 0 var(--space-5);
+        padding: var(--space-3) var(--space-4);
+        font-size: 16px;
+        border-radius: var(--radius-sm);
+      }
+
+      .banner--demo {
+        color: var(--warn-ink);
+        background: var(--warn-soft);
+        border: 1px solid var(--warn-line);
+      }
+
+      /* ---------------- 表单 ---------------- */
+
+      .form {
+        display: grid;
+        gap: var(--space-4);
+        max-width: 640px;
+      }
+
+      .field {
+        display: grid;
+        gap: var(--space-1);
+      }
+
+      .field__label {
+        font-weight: 600;
+        color: var(--color-ink);
+      }
+
+      .field__hint {
+        margin: 0;
+        font-size: 16px;
+        color: var(--color-muted);
+      }
+
+      .field__error {
+        margin: 0;
+        font-size: 16px;
+        color: var(--error-ink);
+      }
+
+      .field__error:empty {
+        display: none;
+      }
+
+      .field--invalid > .input {
+        background: var(--error-soft);
+        border-color: var(--error-line);
+      }
+
+      .input {
+        min-height: 48px;
+        padding: 10px 12px;
+        font: inherit;
+        color: var(--color-ink);
+        background: var(--color-surface);
+        border: 1px solid var(--color-line-input);
+        border-radius: var(--radius-sm);
+      }
+
+      .input--area {
+        min-height: 120px;
+        resize: vertical;
+      }
+
+      .input:focus-visible {
+        outline: 3px solid var(--color-focus);
+        outline-offset: 2px;
+      }
+
+      .check {
+        display: flex;
+        align-items: flex-start;
+        gap: var(--space-2);
+      }
+
+      .check__box {
+        flex: none;
+        width: 22px;
+        height: 22px;
+        margin-top: 3px;
+      }
+
+      .check__label {
+        font-size: 16px;
+        color: var(--color-ink);
+      }
+
+      .form__status {
+        margin: var(--space-2) 0 0;
+        color: var(--color-primary-strong);
+      }
+
+      .form__status:empty {
+        display: none;
+      }
+
+      .form__status[data-tone='done'] {
+        color: var(--color-success-ink);
+      }
+
+      .section__title {
+        margin: var(--space-6) 0 var(--space-3);
+        font-size: 18px;
+      }
+
+      /* ---------------- 练习记录 ---------------- */
+
+      .records {
+        margin-bottom: var(--space-4);
+      }
+
+      .record-list {
+        display: grid;
+        gap: var(--space-2);
+        margin: 0;
+        padding: 0;
+        list-style: none;
+      }
+
+      .record {
+        display: grid;
+        grid-template-columns: 112px 1fr;
+        gap: 4px var(--space-3);
+        padding: var(--space-3);
+        background: var(--color-surface);
+        border: 1px solid var(--color-border);
+        border-radius: var(--radius-sm);
+      }
+
+      .record__date {
+        color: var(--color-muted);
+        font-variant-numeric: tabular-nums;
+      }
+
+      .record__title {
+        font-weight: 600;
+        color: var(--color-ink);
+      }
+
+      .record__meta {
+        grid-column: 2;
+        font-size: 16px;
+        color: var(--color-muted);
+      }
+
+      .record--stack {
+        grid-template-columns: 1fr;
+      }
+
+      .record--stack .record__meta {
+        grid-column: 1;
+      }
+
+      .records__count {
+        margin: var(--space-2) 0 0;
+        font-size: 16px;
+        color: var(--color-muted);
+      }
+
+      /* ---------------- 空态与折叠 ---------------- */
+
+      .empty {
+        margin-bottom: var(--space-4);
+        padding: var(--space-5);
+        text-align: center;
+        background: var(--color-surface-soft);
+        border: 1px dashed var(--color-line-strong);
+        border-radius: var(--radius-md);
+      }
+
+      .empty__title {
+        margin: 0 0 var(--space-2);
+        font-weight: 600;
+      }
+
+      .empty__hint {
+        margin: 0 0 var(--space-4);
+        font-size: 16px;
+        color: var(--color-muted);
+      }
+
+      /* 占位页的要点列表：纯文本，不做卡片（避免和 .privacy__list 的语义混用） */
+      .list-plain {
+        margin: 0 0 var(--space-4);
+        padding-left: 1.2em;
+        color: var(--color-ink);
+      }
+
+      .list-plain > li {
+        margin-bottom: var(--space-2);
+      }
+
+      .list-plain > li:last-child {
+        margin-bottom: 0;
+      }
+
+      .details {
+        margin-top: var(--space-4);
+      }
+
+      .details__summary {
+        cursor: pointer;
+        color: var(--color-primary-strong);
+      }
+
+      .details__body {
+        margin: var(--space-2) 0 0;
+        padding: var(--space-3);
+        font-size: 16px;
+        white-space: pre-wrap;
+        overflow-x: auto;
+        background: var(--color-surface-soft);
+        border: 1px solid var(--color-border);
+        border-radius: var(--radius-sm);
+      }
+
+      .page__actions--wrap {
+        flex-wrap: wrap;
+      }
+
+      /* ---------------- 减少动态：系统偏好 + 家长开关 ---------------- */
+
+      @media (prefers-reduced-motion: reduce) {
+        *,
+        *::before,
+        *::after {
+          animation-duration: 1ms !important;
+          animation-iteration-count: 1 !important;
+          transition-duration: 1ms !important;
+          scroll-behavior: auto !important;
+        }
+      }
+
+      .reduce-motion *,
+      .reduce-motion *::before,
+      .reduce-motion *::after {
+        animation-duration: 1ms !important;
+        animation-iteration-count: 1 !important;
+        transition-duration: 1ms !important;
+        scroll-behavior: auto !important;
       }
     </style>
   </head>
@@ -1192,19 +1551,47 @@
           var root = document.getElementById('app');
           if (!root || root.childElementCount > 0) return;
 
-          root.innerHTML =
-            '<section class="boot-notice">' +
-            '<h2>这一页需要从本地服务器打开</h2>' +
-            '<p>检测到脚本没能加载（' +
-            reason +
-            '）。如果您是直接双击 HTML 文件打开的，浏览器会因为安全策略拦掉 ES 模块。</p>' +
-            '<p>在项目根目录执行下面任意一条，然后打开 ' +
-            '<code>http://127.0.0.1:8000/demo/shell.html</code>：</p>' +
-            '<p><code>python -m http.server 8000</code><br />' +
-            '<code>npx serve -l 8000</code><br />' +
-            '<code>php -S 127.0.0.1:8000</code></p>' +
-            '<p>用 VS Code 的 Live Server 插件，右键本文件选“Open with Live Server”也可以。</p>' +
-            '</section>';
+          // 不用 innerHTML：所有文案都走 textContent，和 src/app/components/dom.js 同一套规矩。
+          function line(tag, text, className) {
+            var node = document.createElement(tag);
+            node.textContent = text;
+            if (className) node.className = className;
+            return node;
+          }
+
+          function command(code) {
+            var p = document.createElement('p');
+            var el = document.createElement('code');
+            el.textContent = code;
+            p.appendChild(el);
+            return p;
+          }
+
+          var section = document.createElement('section');
+          section.className = 'boot-notice';
+          section.appendChild(line('h2', '这一页需要从本地服务器打开'));
+          section.appendChild(
+            line(
+              'p',
+              '检测到脚本没能加载（' +
+                reason +
+                '）。如果您是直接双击 HTML 文件打开的，浏览器会因为安全策略拦掉 ES 模块。',
+            ),
+          );
+          section.appendChild(
+            line(
+              'p',
+              '在项目根目录执行下面任意一条，然后打开 http://127.0.0.1:8000/demo/shell.html：',
+            ),
+          );
+          section.appendChild(command('python -m http.server 8000'));
+          section.appendChild(command('npx serve -l 8000'));
+          section.appendChild(command('php -S 127.0.0.1:8000'));
+          section.appendChild(
+            line('p', '用 VS Code 的 Live Server 插件，右键本文件选“Open with Live Server”也可以。'),
+          );
+
+          root.appendChild(section);
         }
 
         // 模块脚本加载失败会在 script 元素上触发 error（捕获阶段才收得到）。

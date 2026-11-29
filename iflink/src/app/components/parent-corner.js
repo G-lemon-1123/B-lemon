@@ -1,14 +1,15 @@
 /**
- * 家长角：表情开关、单次情景数量、支持等级、清除练习记录。
+ * 家长角：声音 / 语音 / 减少动态、表情开关、单次情景数量、支持等级、练习记录。
  *
- * 依据 AI-GUIDE-02 §6.1 与 PRD §6.1 FR-13。本阶段按任务要求只做四组：
- *   1. 四种表情开关（开心、惊讶、难过、生气）
- *   2. 单次情景数量（3 / 4 / 5，默认 5）
- *   3. 支持等级（自动 / 多提示 / 标准 / 少提示）
- *   4. 清除练习记录（二次确认，只清进度、不动设置）
+ * 依据 AI-GUIDE-02 §6.1、PRD §6.1 FR-13 与《本周开发收口计划》§5.2：
+ *   1. 声音、语音、减少动态三个开关（声音与顶栏静音是同一份状态）
+ *   2. 四种表情开关（开心、惊讶、难过、生气）
+ *   3. 单次情景数量（3 / 4 / 5，默认 5）
+ *   4. 支持等级（自动 / 多提示 / 标准 / 少提示）
+ *   5. 练习记录：查看、清除（二次确认，只清记录、不动设置）
  *
- * 存储：全部走 settings.js 的内存状态，**不写 localStorage / sessionStorage**，
- * 因此刷新页面后设置会回到默认值（本阶段约定）。
+ * 存储：设置与记录都走 settings.js / records.js，落在本机浏览器（计划 §5.1），
+ * 刷新后保留；存储不可用时自动退内存，页面照常能用。
  *
  * 措辞纪律：
  *   - 支持等级只对家长显示「多提示 / 标准 / 少提示」，绝不出现「简单/困难」。
@@ -26,9 +27,15 @@ import {
   getProgress,
   getSettings,
   isExpressionEnabled,
+  isMuted,
+  isReducedMotion,
+  isVoiceEnabled,
   setExpressionEnabled,
   setMaxScenarios,
+  setMuted,
+  setReducedMotion,
   setSupportLevel,
+  setVoiceEnabled,
 } from '../settings.js';
 
 /**
@@ -97,6 +104,37 @@ function buildSegmented(choices, current, onPick) {
       }),
     ),
   );
+}
+
+/**
+ * 建一行「开 / 关」开关（声音、语音、减少动态用）。
+ *
+ * @param {object} options
+ * @param {string} options.title
+ * @param {string} options.hint 一句话说明这个开关影响什么
+ * @param {boolean} options.on
+ * @param {(next: boolean) => void} options.onToggle
+ * @param {(path: string) => void} options.navigate
+ * @returns {HTMLElement}
+ */
+function buildSwitchRow(options) {
+  return el('div', { className: 'settings__row' }, [
+    el('div', { className: 'settings__row-text' }, [
+      el('span', { className: 'settings__row-title', text: options.title }),
+      el('span', { className: 'settings__row-hint', text: options.hint }),
+    ]),
+    el('button', {
+      className: `toggle${options.on ? ' toggle--on' : ''}`,
+      type: 'button',
+      text: options.on ? '开' : '关',
+      'aria-pressed': options.on ? 'true' : 'false',
+      'aria-label': `${options.title}：${options.on ? '已开启，点击关闭' : '已关闭，点击开启'}`,
+      onClick: () => {
+        options.onToggle(!options.on);
+        options.navigate('/parent');
+      },
+    }),
+  ]);
 }
 
 /**
@@ -173,7 +211,37 @@ export function createParentCornerView(options) {
     }),
 
     el('div', { className: 'settings' }, [
-      // ---- 1. 表情开关 ----
+      // ---- 1. 声音 / 语音 / 减少动态 ----
+      el('section', { className: 'settings__group' }, [
+        el('h3', { className: 'settings__group-title', text: '声音与动画' }),
+        el('p', {
+          className: 'settings__group-hint',
+          text: '关掉声音不影响字幕；关掉语音只出字，不会突然安静到看不懂。',
+        }),
+        buildSwitchRow({
+          title: '声音',
+          hint: '和顶部栏的静音是同一个开关',
+          on: !isMuted(),
+          onToggle: (next) => setMuted(!next),
+          navigate,
+        }),
+        buildSwitchRow({
+          title: '语音',
+          hint: '关掉后不朗读，字幕照常出现',
+          on: isVoiceEnabled(),
+          onToggle: (next) => setVoiceEnabled(next),
+          navigate,
+        }),
+        buildSwitchRow({
+          title: '减少动态',
+          hint: '关掉过渡和闪烁，页面更安静',
+          on: isReducedMotion(),
+          onToggle: (next) => setReducedMotion(next),
+          navigate,
+        }),
+      ]),
+
+      // ---- 2. 表情开关 ----
       el('section', { className: 'settings__group' }, [
         el('h3', { className: 'settings__group-title', text: '表情开关' }),
         el('p', {
@@ -183,7 +251,7 @@ export function createParentCornerView(options) {
         ...EXPRESSION_IDS.map((id) => buildToggleRow(id, navigate)),
       ]),
 
-      // ---- 2. 单次情景数量 ----
+      // ---- 3. 单次情景数量 ----
       el('section', { className: 'settings__group' }, [
         el('h3', { className: 'settings__group-title', text: '单次最多几个情景' }),
         el('p', {
@@ -200,7 +268,7 @@ export function createParentCornerView(options) {
         ),
       ]),
 
-      // ---- 3. 支持等级 ----
+      // ---- 4. 支持等级 ----
       el('section', { className: 'settings__group' }, [
         el('h3', { className: 'settings__group-title', text: '支持等级' }),
         el('p', {
@@ -220,13 +288,27 @@ export function createParentCornerView(options) {
         }),
       ]),
 
-      // ---- 4. 清除记录 ----
+      // ---- 5. 练习记录 ----
       el('section', { className: 'settings__group' }, [
         el('h3', { className: 'settings__group-title', text: '练习记录' }),
         el('p', {
           className: 'settings__group-hint',
-          text: '只清星星、表情卡和完成次数；上面的设置会保留。',
+          text: '可以看最近练了什么、复制给治疗师；清除只清记录，上面的设置会保留。',
         }),
+        el('div', { className: 'page__actions page__actions--wrap' }, [
+          el('button', {
+            className: 'btn btn--primary',
+            type: 'button',
+            text: '查看练习记录',
+            onClick: () => navigate('/records'),
+          }),
+          el('button', {
+            className: 'btn btn--ghost',
+            type: 'button',
+            text: '预约或留言',
+            onClick: () => navigate('/expert'),
+          }),
+        ]),
         clearArea,
       ]),
     ]),
@@ -238,7 +320,9 @@ export function createParentCornerView(options) {
         el('li', { text: '摄像头只在您点击后申请；画面只在本机处理，不录像、不保存、不上传。' }),
         el('li', { text: '不收集姓名、生日、住址、学校、联系方式等身份信息。' }),
         el('li', { text: '不保存人脸或手部关键点，也不保存任何原始画面。' }),
-        el('li', { text: '本阶段设置只保存在当前页面内存中，刷新页面会恢复默认值。' }),
+        el('li', {
+          text: '设置和练习记录只存在这台设备的浏览器里，刷新后还在；不上传、不同步、不算云端保存。清除记录只清记录，设置保留。',
+        }),
       ]),
     ]),
 

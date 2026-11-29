@@ -4,13 +4,16 @@
  * 职责边界（按 docs/AI-GUIDE-02-shell.md）：
  *   - 本文件只做「页面结构 + 路由」，不接真实摄像头、模型、情景选择。
  *   - 不调用 getUserMedia：摄像头只允许由用户点击后、在对应模块内部申请。
- *   - 静音只维护一个布尔状态并对外广播；音效实现属于成员 E。
+ *   - 静音只有一个真源：settings.js 里的 muted。顶栏和家长角读写同一份，
+ *     刷新后仍然一致（计划 §5.2「与顶部栏静音同步」）。
+ *   - 音效实现属于成员 E；这里只广播「静音变了」。
  */
 
 import { createTopBar } from './components/topbar.js';
 import { clear } from './components/dom.js';
 import { createBreakHandler, createRoutes } from './routes.js';
 import { createRouter } from './router.js';
+import { isMuted, isReducedMotion, setMuted } from './settings.js';
 
 /**
  * 壳对外暴露的最小接口，供 demo 页面与后续任务扩展。
@@ -36,8 +39,6 @@ export function createApp(options = {}) {
     throw new Error('找不到挂载点 #app，请检查页面 HTML。');
   }
 
-  /** @type {boolean} */
-  let muted = false;
   /** @type {Array<(muted: boolean) => void>} */
   const muteListeners = [];
 
@@ -57,6 +58,12 @@ export function createApp(options = {}) {
   const renderShell = (route, canGoBack) => {
     clear(shell);
 
+    // 「减少动态」是家长的选择，落在根元素上，CSS 用 .reduce-motion 统一关动画。
+    // 每次渲染都同步一次，避免家长改完设置后要刷新才生效。
+    if (typeof document !== 'undefined' && document.documentElement) {
+      document.documentElement.classList.toggle('reduce-motion', isReducedMotion());
+    }
+
     if (route.showBack !== false) {
       shell.appendChild(
         createTopBar({
@@ -66,9 +73,9 @@ export function createApp(options = {}) {
             router.back();
           },
           onBreak: createBreakHandler(router),
-          muted,
+          muted: isMuted(),
           onToggleMute: () => {
-            app.setMuted(!muted);
+            app.setMuted(!isMuted());
           },
         }),
       );
@@ -98,13 +105,14 @@ export function createApp(options = {}) {
   /** @type {ShellApp} */
   const app = {
     router,
-    isMuted: () => muted,
+    isMuted: () => isMuted(),
     setMuted(next) {
       const value = next === true;
-      if (value === muted) return;
-      muted = value;
-      for (const listener of muteListeners) listener(muted);
-      // 立即用新状态重绘顶部栏；不动页面内容，避免打断正在进行的交互。
+      if (value === isMuted()) return;
+      // 写进 settings（同时落盘），家长角与顶栏读的是同一份，刷新后仍然一致。
+      setMuted(value);
+      for (const listener of muteListeners) listener(value);
+      // 立即用新状态重绘；不动页面内容，避免打断正在进行的交互。
       renderShell(router.current(), router.canGoBack());
     },
     onMuteChange(listener) {
