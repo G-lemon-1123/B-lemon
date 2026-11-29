@@ -19,7 +19,7 @@ import { el } from './dom.js';
 import { getParentControlBar } from './parent-control-bar.js';
 import { getCaptionBar } from './caption-bar.js';
 import { getCursorOverlay } from './cursor-overlay.js';
-import { createEmptyState } from './states.js';
+import { createModulePlaceholder } from './module-placeholder.js';
 import { getMockAdaptive, getMockScenarioGame } from '../mocks/mock-scenario-game.js';
 import { getMockInputSource } from '../mocks/mock-input-source.js';
 import { getMockFeedback } from '../mocks/mock-feedback-service.js';
@@ -73,15 +73,33 @@ export function createScenarioPageView(options) {
   const dev = showDevControls(flags);
 
   // 接入真实模块时，壳只留位置，不渲染任何演示内容。
+  // 注意：这里**不是**「出错了」，是整合开关切到了还没并入的模块，文案要让人一眼看懂怎么切回来。
   if (flags.cards === 'real') {
-    return el('section', { className: 'page page--scenario' }, [
-      el('h2', { className: 'page__heading', text: '情景练习' }),
-      createEmptyState({
-        title: '情景练习还没有接上',
-        hint: '已选择使用真实情景模块（?cards=real），但该模块尚未提供。可以先用 ?cards=mock 查看演示。',
-        action: { label: '回到主页', onClick: () => navigate('/home') },
-      }),
-    ]);
+    return createModulePlaceholder(
+      {
+        id: 'scenario',
+        title: '情景练习',
+        lead: '这一页现在指向成员 C 的真实情景模块（?cards=real），但该模块还没有并入本分支，所以先留空。',
+        banner: '演示版：真实模块未提供；切回 ?cards=mock 就能看完整的演示流程。',
+        upcoming: [
+          '10 个情景，每个 2–3 张答案卡，来自成员 C 的 src/modules/cards/。',
+          '选对给星星和解释；选错说「还可以这样试试」，不出现红叉。',
+          '手势同页：由整合负责人把 SwitchableInputSource 接进这一页，壳只提供页面容器。',
+          '家长条只在作答后出现，长按 1.2 秒才到下一题，不自动跳。',
+        ],
+        now: '现在点下面的按钮切回演示版继续；也可以直接用鼠标操作。',
+        owner: '情景内容由成员 C 提供；同页手势与卡牌节奏调优由整合负责人负责。',
+        actions: [
+          { label: '用演示版继续', href: '?cards=mock#/scenario', variant: 'primary' },
+          { label: '回到主页', path: '/home' },
+        ],
+        notes: [
+          '切到真实模块后，阶段徽章、演示按钮、反馈日志这些开发控件会自动隐藏，孩子端看不到。',
+          '这一页不会因为模块缺失就白屏；演示前请确认当前是 mock 还是 real。',
+        ],
+      },
+      navigate,
+    );
   }
 
   const game = getMockScenarioGame();

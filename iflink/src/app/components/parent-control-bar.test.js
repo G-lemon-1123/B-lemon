@@ -77,7 +77,10 @@ function makeEl(tag) {
   };
 }
 
+// 合并式桩：门禁用 `--experimental-test-isolation=none` 同进程跑多个测试文件，
+// 整体替换 globalThis.document / window 会互相覆盖（曾经因此丢掉 rAF）。
 globalThis.document = {
+  ...(globalThis.document ?? {}),
   createElement: makeEl,
   createTextNode: makeText,
   getElementById: () => null,
@@ -89,6 +92,7 @@ globalThis.document = {
 };
 
 globalThis.window = {
+  ...(globalThis.window ?? {}),
   setTimeout: (fn, ms) => setTimeout(fn, ms),
   clearTimeout: (id) => clearTimeout(id),
   requestAnimationFrame: (fn) => setTimeout(() => fn(0), 16),

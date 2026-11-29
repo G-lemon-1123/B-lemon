@@ -15,7 +15,10 @@ import assert from 'node:assert/strict';
 
 const windowListeners = {};
 
+// 合并式桩：门禁用 `--experimental-test-isolation=none` 同进程跑多个测试文件，
+// 整体替换 globalThis.window 会把别的文件要用的 rAF / document 一起覆盖掉。
 globalThis.window = {
+  ...(globalThis.window ?? {}),
   addEventListener(type, handler) {
     (windowListeners[type] ||= []).push(handler);
   },
@@ -27,6 +30,8 @@ globalThis.window = {
   },
   setTimeout: (fn, ms) => setTimeout(fn, ms),
   clearTimeout: (id) => clearTimeout(id),
+  requestAnimationFrame: (fn) => setTimeout(() => fn(0), 16),
+  cancelAnimationFrame: (id) => clearTimeout(id),
 };
 
 const { createMockInputSource } = await import('./mock-input-source.js');
